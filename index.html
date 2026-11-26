@@ -1,0 +1,1125 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Pingpong domarblad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: domarpanel (tur, sökruta, logg) till vänster, hela facitlistan som bokstavsgrupperade brickor till höger. Färger: bordets blågröna + racketens röda och svarta gummi. */
+:root{
+  --bg:#edf2f1; --surface:#ffffff; --ink:#14201f; --muted:#5a6a68; --line:#cfd9d7;
+  --table:#0f5f64; --tablesoft:#d7e9e8;
+  --red:#2a52c4; --redsoft:#e0e7fa; --black:#c45a00; --blacksoft:#fdebd9; --onblack:#ffffff;
+  --ok:#1d7a4b; --oksoft:#dcf1e5; --warn:#b3261e; --warnsoft:#fbe2df;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d1716; --surface:#15211f; --ink:#e5eeec; --muted:#93a4a1; --line:#2a3b39;
+  --table:#4fb9b5; --tablesoft:#18393a;
+  --red:#4a6ee0; --redsoft:#1c2747; --black:#ff9a3d; --blacksoft:#47290f; --onblack:#0d1716;
+  --ok:#5fd394; --oksoft:#173a28; --warn:#ff7a70; --warnsoft:#4a1c19; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0d1716; --surface:#15211f; --ink:#e5eeec; --muted:#93a4a1; --line:#2a3b39;
+  --table:#4fb9b5; --tablesoft:#18393a;
+  --red:#4a6ee0; --redsoft:#1c2747; --black:#ff9a3d; --blacksoft:#47290f; --onblack:#0d1716;
+  --ok:#5fd394; --oksoft:#173a28; --warn:#ff7a70; --warnsoft:#4a1c19; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--table);outline-offset:2px}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 40px;max-width:1500px;margin:0 auto}
+
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding-bottom:12px;border-bottom:2px solid var(--table);margin-bottom:14px}
+.brand{font-family:var(--display);font-weight:800;font-size:1.7rem;letter-spacing:.02em;text-transform:uppercase;line-height:1;display:flex;align-items:center;gap:10px}
+.brand .ball{width:14px;height:14px;border-radius:50%;background:var(--surface);border:2px solid var(--table)}
+.listname{font-weight:600;color:var(--muted);min-width:0;overflow-wrap:anywhere}
+.ppsel{font:inherit;font-weight:600;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:5px 8px;max-width:min(100%,340px);min-width:0}
+.ppbox{border:2px solid var(--table);border-radius:10px;padding:10px 12px 12px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.pphead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px}
+.pphead h3{margin:0;font-family:var(--display);font-size:1.25rem;text-transform:uppercase;letter-spacing:.03em}
+.ppstatus{font-size:.85rem;color:var(--muted)}
+.ppstatus.ok{color:var(--ok)} .ppstatus.err{color:var(--warn)}
+.pplist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;max-height:260px;overflow:auto}
+.pplist li{display:flex;align-items:center;gap:10px;padding:4px 6px;border-radius:6px}
+.pplist li.cur{background:var(--tablesoft)}
+.pplist .pt{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.pplist .pm{font-size:.8rem;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pplist .btn{padding:3px 10px;font-size:.85rem}
+.pplist .empty{color:var(--muted);font-size:.88rem}
+.row.backup{border-top:1px solid var(--line);padding-top:8px}
+label.btn{display:inline-flex;align-items:center;cursor:pointer}
+.count{margin-left:auto;font-family:var(--display);font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.count span{color:var(--muted);font-weight:600}
+.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:3px}
+.tabs button{border:0;background:none;padding:6px 14px;border-radius:6px;font-weight:600}
+.tabs button[aria-selected="true"]{background:var(--table);color:var(--surface)}
+
+.notice{background:var(--tablesoft);border-radius:8px;padding:8px 12px;margin-bottom:14px;font-size:.88rem}
+.notice b{font-weight:600}
+
+.game{display:grid;gap:18px;grid-template-columns:1fr}
+@media (min-width:920px){.game{grid-template-columns:400px minmax(0,1fr)} .panel{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
+.panel{display:flex;flex-direction:column;gap:12px;min-width:0}
+
+.players{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}
+.pcol{display:flex;flex-direction:column;gap:4px;min-width:0}
+.pl{border:2px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;text-align:left;position:relative}
+.pl input{border:0;background:none;font-family:var(--display);font-weight:700;font-size:1.25rem;text-transform:uppercase;letter-spacing:.03em;width:100%;padding:0}
+.pl .n{font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.pl .dot{position:absolute;right:10px;top:10px;width:14px;height:14px;border-radius:50%}
+.pl[data-p="0"] .dot{background:var(--red)} .pl[data-p="1"] .dot{background:var(--black)}
+.pl.active[data-p="0"]{border-color:var(--red);background:var(--redsoft)}
+.pl.active[data-p="1"]{border-color:var(--black);background:var(--blacksoft)}
+.pl.active::after{content:"AKTIV";position:absolute;right:30px;top:9px;font-size:.68rem;font-weight:600;letter-spacing:.1em}
+
+.searchbox{position:relative}
+#q{width:100%;font-size:1.35rem;padding:12px 14px;border:2px solid var(--table);border-radius:10px;background:var(--surface)}
+#q::placeholder{color:var(--muted)}
+#q{padding-right:54px}
+.qx{position:absolute;right:9px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:50%;background:var(--tablesoft);color:var(--ink);font-size:1.5rem;line-height:1;display:flex;align-items:center;justify-content:center;padding:0}
+.qx:hover{background:var(--line)}
+.qx[hidden]{display:none}
+.keys{font-size:.78rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 12px}
+kbd{font-family:var(--body);font-size:.75rem;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--surface);color:var(--ink)}
+
+.results{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+.results:empty{display:none}
+.res{display:flex;align-items:center;gap:10px;padding:8px 12px;border:0;border-top:1px solid var(--line);background:none;text-align:left;width:100%}
+.res:first-child{border-top:0}
+.res.sel{background:var(--tablesoft)}
+.res .nm{font-weight:600;flex:1;min-width:0;overflow-wrap:anywhere}
+.res .ex{font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.badge{font-size:.72rem;font-weight:600;letter-spacing:.04em;padding:2px 7px;border-radius:99px;white-space:nowrap;text-transform:uppercase}
+.badge.free{background:var(--oksoft);color:var(--ok)}
+.badge.p0{background:var(--red);color:#fff}
+.badge.p1{background:var(--black);color:var(--onblack)}
+.res.none{color:var(--muted);font-style:italic;cursor:default}
+
+.msg{border-radius:10px;padding:10px 12px;font-weight:500;display:flex;flex-direction:column;gap:8px}
+.msg:empty{display:none}
+.msg.ok{background:var(--oksoft);color:var(--ok);display:block}
+.msg.info{display:block}
+.msg.dup{background:var(--warnsoft);color:var(--warn);border:2px solid var(--warn)}
+.msg.dup strong{font-family:var(--display);font-size:1.4rem;letter-spacing:.04em;text-transform:uppercase}
+.msg.info{background:var(--tablesoft)}
+.msg .row{display:flex;flex-wrap:wrap;gap:8px}
+.msg.ask{background:var(--surface);border:2px solid var(--table)}
+.msg.ask strong{font-family:var(--display);font-size:1.3rem;text-transform:uppercase;letter-spacing:.03em}
+.btn.swap{align-self:flex-start}
+.quick h3{margin:0 0 5px;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px}
+.qgrid .chip{border-color:var(--line);background:var(--surface);padding:5px 8px;font-size:.92rem}
+.editor textarea.short{min-height:150px}
+.kind{border:1px solid var(--line);border-radius:8px;padding:8px 12px 10px;margin:0;display:flex;flex-direction:column;gap:6px;background:var(--surface)}
+.art{color:var(--muted)}
+.chip.said .art{color:inherit;opacity:.8}
+.colpick{border:1px solid var(--line);border-radius:8px;padding:8px 12px 10px;background:var(--surface);display:flex;flex-direction:column;gap:6px;font-weight:400}
+.colpick p{margin:0;font-size:.88rem;font-weight:600}
+.colpick .smp{color:var(--muted);font-size:.85rem}
+.kind legend{font-weight:600;font-size:.88rem;padding:0 4px}
+
+.btn.small{padding:5px 12px;font-size:.88rem}
+.btn.armed{background:var(--warnsoft);border-color:var(--warn);color:var(--warn)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:9px 10px;font-weight:600}
+.btn:hover{border-color:var(--table)}
+.btn.fail{background:var(--warn);border-color:var(--warn);color:var(--surface)}
+.btn.primary{background:var(--table);border-color:var(--table);color:var(--surface)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+.result{border-radius:10px;padding:14px;background:var(--surface);border:2px solid var(--table);display:flex;flex-direction:column;gap:8px}
+.result h2{margin:0;font-family:var(--display);font-size:1.8rem;text-transform:uppercase;letter-spacing:.03em;line-height:1.05;text-wrap:balance}
+
+.log h3,.gridhead h3{margin:0;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.log ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1px;max-height:min(42vh,320px);overflow:auto}
+.log li{display:grid;grid-template-columns:1.8em 1fr auto;align-items:center;gap:6px;padding:2px 4px;border-radius:6px;font-variant-numeric:tabular-nums;font-size:.92rem}
+.log li span{min-width:0;overflow-wrap:anywhere}
+.log li:first-child:not(.empty){font-weight:600}
+.log li:hover{background:var(--surface)}
+.log .no{color:var(--muted);text-align:right;font-size:.85rem}
+.log .d{width:10px;height:10px;border-radius:50%}
+.log .d.p0{background:var(--red)} .log .d.p1{background:var(--black)}
+.log .cu{font-size:.72rem;color:var(--muted)}
+.log .x{border:0;background:none;color:var(--muted);padding:0 6px;font-size:1rem}
+.log .x:hover{color:var(--warn)}
+.log li.empty{display:block;color:var(--muted);font-size:.85rem;padding-left:6px}
+
+.gridhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:10px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;padding:4px 10px;font-size:.85rem}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+label.chk{display:flex;align-items:center;gap:6px;font-size:.88rem}
+.legend{display:flex;gap:12px;font-size:.82rem;color:var(--muted);margin-left:auto}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px 18px}
+.grp{min-width:0}
+.grp .L{font-family:var(--display);font-weight:800;font-size:1.3rem;color:var(--table);border-bottom:1px solid var(--line);margin-bottom:5px;line-height:1.2}
+.chips{display:flex;flex-direction:column;gap:2px}
+.chip{display:flex;align-items:baseline;gap:8px;border:1px solid transparent;background:none;border-radius:6px;padding:3px 6px;text-align:left;width:100%}
+.chip:hover{border-color:var(--line);background:var(--surface)}
+.chip .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.chip .t b{font-weight:600}
+.chip .y{font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.chip.said .t{text-decoration:line-through;text-decoration-thickness:2px}
+.chip.said.p0{background:var(--red);color:#fff}
+.chip.said.p1{background:var(--black);color:var(--onblack)}
+.chip.said .y{color:inherit;opacity:.85;text-decoration:none}
+.chip .num{font-size:.75rem;font-weight:700;font-variant-numeric:tabular-nums;text-decoration:none;display:inline-block}
+.chip.hit{border-color:var(--table);background:var(--tablesoft)}
+.chip.hit.said{outline:3px solid var(--warn);outline-offset:1px}
+.chip.selhit{border-width:2px;border-color:var(--table)}
+
+/* Listvyn */
+.editor{display:grid;gap:18px;grid-template-columns:1fr}
+@media (min-width:920px){.editor{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+.editor label.f{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.88rem}
+.editor input[type=text],.editor textarea{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:8px 10px;font-weight:400;font-size:.95rem}
+.srchead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;align-items:baseline}
+.filepick{font-weight:400;color:var(--muted);font-size:.85rem}
+.linkbtn{color:var(--table);font-weight:600;text-decoration:underline;cursor:pointer}
+.dropwrap{position:relative;display:flex;flex-direction:column}
+.dropover{position:absolute;inset:0;border:3px dashed var(--table);border-radius:8px;background:var(--tablesoft);display:none;align-items:center;justify-content:center;font-family:var(--display);font-size:1.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--table);pointer-events:none}
+.dropwrap.drag .dropover{display:flex}
+.fileinfo{font-size:.85rem;font-weight:400;color:var(--muted)}
+.fileinfo:empty{display:none}
+.fileinfo.err{color:var(--warn)}
+.editor textarea{min-height:420px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85rem;line-height:1.5;resize:vertical}
+.editor .col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.help{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.9rem}
+.help h3{margin:0 0 6px;font-family:var(--display);font-size:1.2rem;text-transform:uppercase;letter-spacing:.03em}
+.help ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:4px}
+.help code{font-size:.85em;background:var(--tablesoft);padding:0 4px;border-radius:4px}
+.parsed{font-size:.88rem;color:var(--muted)}
+.parsed details{margin-top:4px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media (prefers-reduced-motion:no-preference){.msg.ok,.msg.dup{animation:pop .18s ease-out}@keyframes pop{from{transform:scale(.98)}to{transform:none}}}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="ball" aria-hidden="true"></span>Pingpong</div>
+    <div class="listname" id="listname"></div>
+    <select id="ppSelect" class="ppsel" aria-label="Välj pingpong" hidden></select>
+    <div class="count" id="count"></div>
+    <button class="btn small" id="btnReset">Ny omgång</button>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-game" aria-selected="true">Spela</button>
+      <button role="tab" id="tab-list" aria-selected="false">Facitlista</button>
+    </div>
+  </header>
+
+
+  <section id="view-game" class="game">
+    <div class="panel">
+      <div class="players" id="players">
+        <div class="pcol"><div class="pl" data-p="0"><span class="dot"></span><input id="p0" aria-label="Namn spelare 1" maxlength="20"><span class="n" id="n0"></span></div><div class="log"><ol id="log0"></ol></div></div>
+        <div class="pcol"><div class="pl" data-p="1"><span class="dot"></span><input id="p1" aria-label="Namn spelare 2" maxlength="20"><span class="n" id="n1"></span></div><div class="log"><ol id="log1"></ol></div></div>
+      </div>
+
+      <button class="btn small swap" id="btnSwap" type="button">⇄ Byt aktiv spelare</button>
+      <div id="resultBox" hidden></div>
+
+      <div class="searchbox">
+        <input id="q" type="text" autocomplete="off" spellcheck="false" placeholder="Skriv svaret …" aria-label="Sök svar"><button id="qx" class="qx" type="button" aria-label="Rensa sökrutan" hidden>×</button>
+      </div>
+      <div class="keys"><span><kbd>↑</kbd><kbd>↓</kbd> välj träff</span><span><kbd>Shift</kbd>+<kbd>Enter</kbd> godkänn utanför listan</span><span><kbd>Esc</kbd> rensa</span></div>
+      <div class="results" id="results" role="listbox" aria-label="Träffar"></div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+      <div class="quick" id="quickBox" hidden><h3>Snabbnamn</h3><div class="qgrid" id="quickList"></div></div>
+
+
+    </div>
+
+    <div class="board" style="min-width:0">
+      <div class="gridhead">
+        <h3>Facit:</h3>
+        <div class="seg" role="group" aria-label="Sortering">
+          <button data-sort="surname">Efternamn</button>
+          <button data-sort="orig">Grundordning</button>
+        </div>
+        <div class="legend"><span><i style="background:var(--red)"></i><span id="lg0"></span></span><span><i style="background:var(--black)"></i><span id="lg1"></span></span></div>
+      </div>
+      <div class="groups" id="groups"></div>
+    </div>
+  </section>
+
+  <section id="view-list" class="editor" hidden>
+    <div class="col">
+      <div class="ppbox" id="ppBox">
+        <div class="pphead"><h3>Sparade pingpongar</h3><span class="ppstatus" id="ppStatus" aria-live="polite"></span></div>
+        <div class="row" id="ppButtons">
+          <button class="btn primary" id="btnPPSave" type="button">Spara pingpong</button>
+          <button class="btn" id="btnPPSaveNew" type="button" hidden>Spara som ny</button>
+          <button class="btn" id="btnPPDelete" type="button" hidden>Radera</button>
+        </div>
+        <div class="row backup">
+          <button class="btn small" id="btnExport" type="button">Spara säkerhetskopia (fil)</button>
+          <label class="btn small" for="importFile">Läs in säkerhetskopia</label>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+        </div>
+        <ul class="pplist" id="ppList"></ul>
+      </div>
+      <label class="f">Namn på momentet<input type="text" id="title" placeholder="t.ex. Nobelpristagare i litteratur"></label>
+      <div class="f">
+        <div class="srchead"><label for="src">Facit, ett svar per rad</label><span class="filepick">eller dra in en fil (Word .docx, .txt, .pdf) · <label class="linkbtn" for="file">Välj fil</label><input type="file" id="file" accept=".docx,.txt,.csv,.pdf,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></span></div>
+        <div class="dropwrap" id="dropwrap"><textarea id="src" spellcheck="false"></textarea><div class="dropover" aria-hidden="true">Släpp filen här</div></div>
+        <div class="fileinfo" id="fileInfo" aria-live="polite"></div>
+        <div class="colpick" id="colPick" hidden></div>
+      </div>
+      <label class="f">Snabbnamn, ett per rad (namn som troligen sägs tidigt)<textarea id="quickSrc" class="short" spellcheck="false"></textarea></label>
+      <fieldset class="kind"><legend>Listan består av</legend>
+        <label class="chk"><input type="radio" name="kind" id="kindPerson" value="person"> Personer: sorteras och visas på efternamn</label>
+        <label class="chk"><input type="radio" name="kind" id="kindOther" value="other"> Annat, t.ex. filmer, företag, platser: visas som de är skrivna, i bokstavsordning</label>
+      </fieldset>
+      <label class="chk"><input type="checkbox" id="split"> Dela rader på ”och”, ”&amp;” och semikolon (t.ex. två pristagare samma år)</label>
+      <div class="row">
+        <button class="btn primary" id="btnApply">Läs in listan</button>
+        <button class="btn" id="btnSample">Ladda Nobel-exemplet</button>
+        <span class="parsed" id="parsedInfo"></span>
+      </div>
+      <div class="parsed" id="parsedDetail"></div>
+    </div>
+    <div class="col">
+      <div class="help">
+        <h3>Så klistrar du in</h3>
+        <ul>
+          <li>Du kan också dra in en fil i facitrutan: Word (.docx), textfil (.txt) eller pdf. Texten ersätter det som står i rutan, med ett svar per rad. Rubriker, tabellhuvuden och löptext tas bort automatiskt, och du ser vilka rader som togs bort. Äldre Word-filer (.doc) och skannade pdf:er utan text går inte att läsa.</li>
+          <li>Markera listan på webbsidan, kopiera och klistra in här. Tabeller från webben fungerar, kolumnerna delas på tabb.</li>
+          <li>Ett årtal först på raden (<code>1909 Selma Lagerlöf</code>) eller i parentes sist läggs som extrainfo och syns i facit.</li>
+          <li>Rader som ”Ej utdelat”, tomma rader och dubbletter tas bort automatiskt. Kontrollera antalet efteråt.</li>
+          <li>Alternativa stavningar skrivs med snedstreck: <code>Svetlana Aleksijevitj / Alexievich</code>. Det första namnet visas, alla går att söka på.</li>
+          <li>Sökningen bryr sig inte om accenter (Milosz hittar Miłosz) och tål ett stavfel i längre ord.</li>
+          <li>Sparade pingpongar ligger i den här webbläsaren och finns kvar när datorn stängs av. De försvinner om webbläsardata rensas, och de syns inte på andra datorer. Spara därför en säkerhetskopia som fil då och då. Filen kan läsas in på en annan dator.</li>
+        </ul>
+      </div>
+      <div class="help">
+        <h3>Under tävlingen</h3>
+        <ul>
+          <li>Skriv några bokstäver av svaret. Enter godkänner översta träffen för den som har tur, och turen går över.</li>
+          <li>Är svaret redan sagt blir rutan röd och visar vem som sa det och när. Turen ligger kvar och deltagaren får försöka igen.</li>
+          <li>Ett svar som är rätt men saknas i facit godkänns med Shift+Enter.</li>
+          <li>Du kan också klicka direkt på ett namn i facit eller bland snabbnamnen. Ett sagt namn kryssas över på båda ställena.</li>
+          <li>Välj ”Annat” för listor med filmer, företag, platser och liknande, så vänds inga namn. I en personlista kan enstaka rader undantas med likhetstecken först: <code>=Pulp Fiction</code>.</li>
+          <li>Snabbnamnen måste finnas i facit. Det räcker att skriva efternamnet, till exempel <code>Hemingway</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const SAMPLE_TITLE = "Nobelpristagare i litteratur";
+const SAMPLE = `1901 Sully Prudhomme
+1902 Theodor Mommsen
+1903 Bjørnstjerne Bjørnson
+1904 Frédéric Mistral
+1904 José Echegaray
+1905 Henryk Sienkiewicz
+1906 Giosuè Carducci
+1907 Rudyard Kipling
+1908 Rudolf Eucken
+1909 Selma Lagerlöf
+1910 Paul Heyse
+1911 Maurice Maeterlinck
+1912 Gerhart Hauptmann
+1913 Rabindranath Tagore
+1914 Ej utdelat
+1915 Romain Rolland
+1916 Verner von Heidenstam
+1917 Karl Gjellerup
+1917 Henrik Pontoppidan
+1918 Ej utdelat
+1919 Carl Spitteler
+1920 Knut Hamsun
+1921 Anatole France
+1922 Jacinto Benavente
+1923 William Butler Yeats / W.B. Yeats
+1924 Władysław Reymont
+1925 George Bernard Shaw
+1926 Grazia Deledda
+1927 Henri Bergson
+1928 Sigrid Undset
+1929 Thomas Mann
+1930 Sinclair Lewis
+1931 Erik Axel Karlfeldt
+1932 John Galsworthy
+1933 Ivan Bunin
+1934 Luigi Pirandello
+1935 Ej utdelat
+1936 Eugene O'Neill
+1937 Roger Martin du Gard
+1938 Pearl Buck / Pearl S. Buck
+1939 Frans Eemil Sillanpää
+1940 Ej utdelat
+1941 Ej utdelat
+1942 Ej utdelat
+1943 Ej utdelat
+1944 Johannes V. Jensen
+1945 Gabriela Mistral
+1946 Hermann Hesse
+1947 André Gide
+1948 T.S. Eliot
+1949 William Faulkner
+1950 Bertrand Russell
+1951 Pär Lagerkvist
+1952 François Mauriac
+1953 Winston Churchill
+1954 Ernest Hemingway
+1955 Halldór Laxness
+1956 Juan Ramón Jiménez
+1957 Albert Camus
+1958 Boris Pasternak
+1959 Salvatore Quasimodo
+1960 Saint-John Perse
+1961 Ivo Andrić
+1962 John Steinbeck
+1963 Giorgos Seferis / Seferiadis
+1964 Jean-Paul Sartre
+1965 Michail Sjolochov / Sholokhov / Sjolokhov
+1966 Shmuel Yosef Agnon / Samuel Josef Agnon
+1966 Nelly Sachs
+1967 Miguel Ángel Asturias
+1968 Yasunari Kawabata
+1969 Samuel Beckett
+1970 Aleksandr Solzjenitsyn / Solsjenitsyn / Solzhenitsyn
+1971 Pablo Neruda
+1972 Heinrich Böll
+1973 Patrick White
+1974 Eyvind Johnson
+1974 Harry Martinson
+1975 Eugenio Montale
+1976 Saul Bellow
+1977 Vicente Aleixandre
+1978 Isaac Bashevis Singer
+1979 Odysseas Elytis
+1980 Czesław Miłosz
+1981 Elias Canetti
+1982 Gabriel García Márquez
+1983 William Golding
+1984 Jaroslav Seifert
+1985 Claude Simon
+1986 Wole Soyinka
+1987 Joseph Brodsky / Josif Brodskij
+1988 Naguib Mahfouz / Nagib Mahfuz
+1989 Camilo José Cela
+1990 Octavio Paz
+1991 Nadine Gordimer
+1992 Derek Walcott
+1993 Toni Morrison
+1994 Kenzaburo Oe / Kenzaburō Ōe
+1995 Seamus Heaney
+1996 Wisława Szymborska
+1997 Dario Fo
+1998 José Saramago
+1999 Günter Grass
+2000 Gao Xingjian
+2001 V.S. Naipaul
+2002 Imre Kertész
+2003 J.M. Coetzee
+2004 Elfriede Jelinek
+2005 Harold Pinter
+2006 Orhan Pamuk
+2007 Doris Lessing
+2008 J.M.G. Le Clézio
+2009 Herta Müller
+2010 Mario Vargas Llosa
+2011 Tomas Tranströmer
+2012 Mo Yan
+2013 Alice Munro
+2014 Patrick Modiano
+2015 Svetlana Aleksijevitj / Alexievich / Aleksijevitsj
+2016 Bob Dylan
+2017 Kazuo Ishiguro
+2018 Olga Tokarczuk
+2019 Peter Handke
+2020 Louise Glück
+2021 Abdulrazak Gurnah
+2022 Annie Ernaux
+2023 Jon Fosse
+2024 Han Kang
+2025 László Krasznahorkai`;
+
+const SAMPLE_QUICK = `Selma Lagerlöf
+Ernest Hemingway
+Albert Camus
+Bob Dylan
+Tomas Tranströmer
+Rudyard Kipling
+Thomas Mann
+Hermann Hesse
+John Steinbeck
+Gabriel García Márquez
+Jean-Paul Sartre
+Samuel Beckett
+Winston Churchill
+Pär Lagerkvist
+Harry Martinson
+Eyvind Johnson
+Toni Morrison
+Jon Fosse
+Kazuo Ishiguro
+Boris Pasternak`;
+
+const LS = "pingpong-domare-v1";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function norm(s){
+  return String(s).toLowerCase()
+    .replace(/ß/g,"ss").replace(/æ/g,"ae").replace(/[øœ]/g,"o").replace(/ł/g,"l").replace(/đ/g,"d").replace(/ı/g,"i")
+    .normalize("NFD").replace(/[̀-ͯ]/g,"")
+    .replace(/['’`´.]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+}
+
+/* Kolumner (tabb eller " | "): vilka kolumner som tillsammans är namnet */
+const splitCells = body => body.split(/\t|\s+\|\s+/).map(c=>c.replace(/\u00a0/g," ").trim().replace(/[,;]+$/,"").trim());
+function analyzeCols(text){
+  const lines = String(text).split(/\r?\n/).map(l=>l.trim()).filter(l=>/\p{L}/u.test(l));
+  const rows = lines.filter(l=>/\t|\s\|\s/.test(l)).map(l=>splitCells(l.replace(/^=\s*/,"")));
+  if (rows.length < 2 || rows.length < lines.length*0.3) return null;
+  const n = Math.max(...rows.map(r=>r.length));
+  const cols = [];
+  for (let i=0;i<n;i++){
+    const vals = rows.map(r=>r[i]||"").filter(Boolean);
+    if (!vals.length) continue;
+    const year = vals.filter(v=>/^\d{4}$/.test(v)).length > vals.length*0.6;
+    const text = !year && vals.filter(v=>/\p{L}/u.test(v)).length > vals.length*0.5 && vals.length >= rows.length*0.5;
+    const words = vals.reduce((a,v)=>a+v.split(/\s+/).length,0)/vals.length;
+    cols.push({i, year, text, words, samples: vals.slice(0,3)});
+  }
+  const tc = cols.filter(c=>c.text);
+  let guess = null;
+  if (tc.length>=2 && tc[0].words<=1.3 && tc[1].words<=2) guess=[tc[0].i, tc[1].i];
+  else if (tc.length) guess=[tc[0].i];
+  return {cols, guess};
+}
+const capWord = w => (!/\s/.test(w) && /^\p{Ll}/u.test(w)) ? w[0].toUpperCase()+w.slice(1) : w;
+
+function parseList(text, split, colsChoice){
+  const items=[], seen=new Set(), skipped=[], dups=[];
+  const C = (colsChoice && colsChoice.length) ? colsChoice : ((analyzeCols(text)||{}).guess || null);
+  for (const raw of String(text).split(/\r?\n/)){
+    const line = raw.replace(/ /g," ").trim();
+    if (!line) continue;
+    const lineKeep = line.startsWith("=");
+    if (/ej utdela|inte utdela|inget pris|not awarded|reserverat/i.test(line)) { skipped.push(line); continue; }
+    const rc = splitCells(line.replace(/^=\s*/,""));
+    let name=null, sur=null; const extra=[];
+    if (C && rc.length>1){
+      const parts = C.map(i=>rc[i]).filter(Boolean);
+      if (parts.some(x=>/\p{L}/u.test(x))){
+        const pp = (S.kind!=="other" && parts.length>1 ? parts.map(capWord) : parts);
+        name = pp.join(" "); if (pp.length>1) sur = pp[pp.length-1];
+        rc.forEach((c,i)=>{ if (c && !C.includes(i)) extra.push(c); });
+      }
+    }
+    if (!name){ for (const c of rc.filter(Boolean)){ if (!name && /\p{L}/u.test(c) && !/^\d{4}$/.test(c)) name=c; else extra.push(c); } }
+    if (!name){ skipped.push(line); continue; }
+    let m = name.match(/^(\d{4})\s*[:.\-–—]?\s+(.+)$/);
+    if (m){ extra.unshift(m[1]); name=m[2]; }
+    else name = name.replace(/^(\d{1,3}[.)]|[-*•·–—])\s+/,"");
+    m = name.match(/^(.*?)\s*\((\d{4})\)\s*$/);
+    if (m){ name=m[1]; extra.push(m[2]); }
+    const parts = split ? name.split(/\s+(?:och|&|and)\s+|\s*;\s*/i) : [name];
+    for (const p0 of parts){
+      const keep = lineKeep || /^\s*=/.test(p0), p = p0.replace(/^\s*=\s*/,"");
+      const alts = p.split(/\s+\/\s+|\s*\/\s*(?=\p{Lu})/u).map(s=>s.trim()).filter(Boolean);
+      if (!alts.length) continue;
+      const disp = alts[0], key = norm(disp);
+      if (!key) { skipped.push(line); continue; }
+      if (seen.has(key)) { dups.push(disp); continue; }
+      seen.add(key);
+      const full = alts.map(norm);
+      items.push({ key, name:disp, alts, keep, sur: (sur && disp.endsWith(sur)) ? sur : null, extra: extra.join(" · "), idx: items.length,
+        full, fullNS: full.map(f=>f.replace(/ /g,"")), words: [...new Set(full.flatMap(f=>f.split(" ")))].filter(Boolean),
+        exNorm: norm(extra.join(" ")) });
+      const last=items[items.length-1]; last.pwords=last.words.map(phon);
+    }
+  }
+  return {items, skipped, dups};
+}
+
+function lev(a,b){
+  if (Math.abs(a.length-b.length)>2) return 9;
+  let prev = Array.from({length:b.length+1},(_,i)=>i);
+  for (let i=1;i<=a.length;i++){
+    const cur=[i];
+    for (let j=1;j<=b.length;j++) cur[j]=Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+(a[i-1]===b[j-1]?0:1));
+    prev=cur;
+  }
+  return prev[b.length];
+}
+
+/* Ljudlik form: jämnar ut stavningsvarianter (c/k, ph/f, w/v, z/s, y/i, ou/u, dubbelbokstäver, stumt h) */
+function phon(w){
+  return w.replace(/sch|sh|sj|stj|skj/g,"S").replace(/ph/g,"f").replace(/th/g,"t").replace(/ck/g,"k")
+    .replace(/c(?=[eiy])/g,"s").replace(/[cq]/g,"k").replace(/x/g,"ks").replace(/w/g,"v").replace(/z/g,"s")
+    .replace(/eau|au/g,"o").replace(/ou|oo/g,"u").replace(/ee/g,"i").replace(/y/g,"i").replace(/([^aeiouS])h/g,"$1").replace(/(.)\1+/g,"$1");
+}
+function fuzzyWord(pt, pw){
+  // avstånd mellan sökordet och början av ordet (prefix ±1 tecken), eller hela ordet
+  let d=9;
+  for (const L of [pt.length-1, pt.length, pt.length+1]) if (L>=2 && L<=pw.length) d=Math.min(d, lev(pt, pw.slice(0,L)));
+  return Math.min(d, lev(pt,pw));
+}
+function score(it, q, qt, qNS){
+  let s=0;
+  for (const f of it.full) if (f===q) return 100;
+  for (const w of it.words){ if (w===q) s=Math.max(s,92); else if (w.startsWith(q)) s=Math.max(s,82); }
+  if (qt.length>1 && qt.every(t=>it.words.some(w=>w.startsWith(t)))) s=Math.max(s,88);
+  for (const f of it.full) if (f.includes(q)) s=Math.max(s,65);
+  if (qNS.length>=3) for (const f of it.fullNS) if (f.includes(qNS)) s=Math.max(s,60);
+  for (const t of qt){
+    if (t.length<3) continue;
+    const pt=phon(t), allow = t.length>=8?2:1;
+    for (const pw of it.pwords){
+      if (pw.startsWith(pt)) { s=Math.max(s,72); continue; }
+      if (t.length<5 && pw[0]!==pt[0]) continue;   // korta sökord: samma första bokstav
+      const d=fuzzyWord(pt,pw);
+      if (d<=allow) s=Math.max(s, 52-d*6);
+    }
+  }
+  if (s<38 && q.length>=2 && it.exNorm.includes(q)) s=38;
+  return s;
+}
+
+/* ---------- state ---------- */
+let S = load() || { title:SAMPLE_TITLE, src:SAMPLE, split:false, sort:"surname", hideSaid:false, players:["Expert","Tävlande"], start:0, turn:0, log:[], ended:null, sample:true };
+if (S.players && S.players[0]==="Röd" && S.players[1]==="Svart") { S.players=["Expert","Tävlande"]; save(); }
+if (S.sort==="alpha") S.sort="surname";
+if (!S.kind) S.kind="person";
+if (S.quick===undefined) S.quick = (S.src===SAMPLE) ? SAMPLE_QUICK : "";
+let LIST = parseList(S.src, S.split, S.cols);
+let QUICK = matchQuick(S.quick, LIST.items).list;
+let results=[], sel=0, pending=null;
+
+function load(){ try{ const v=localStorage.getItem(LS); return v?JSON.parse(v):null; }catch(e){ return null; } }
+function save(){ try{ localStorage.setItem(LS, JSON.stringify(S)); }catch(e){} }
+
+function saidMap(){ const m=new Map(); S.log.forEach((e,i)=>m.set(e.key,{p:e.p,n:i+1})); return m; }
+const pname = p => S.players[p] || (p?"Tävlande":"Expert");
+
+/* ---------- render ---------- */
+function renderTop(){
+  $("listname").textContent = S.title || "Namnlös lista";
+  const said = S.log.filter(e=>!e.custom).length;
+  $("count").innerHTML = `${said} <span>/ ${LIST.items.length} sagda · kvar ${LIST.items.length-said}</span>`;
+}
+function renderPlayers(){
+  [0,1].forEach(p=>{
+    const el=document.querySelector(`.pl[data-p="${p}"]`);
+    el.classList.toggle("active", S.turn===p && !S.ended);
+    if (document.activeElement!==$("p"+p)) $("p"+p).value = S.players[p];
+    const n = S.log.filter(e=>e.p===p).length;
+    $("n"+p).textContent = `${n} svar`;
+    $("lg"+p).textContent = pname(p);
+  });
+}
+function renderResults(){
+  const box=$("results");
+  const q=$("q").value;
+  if (!norm(q)){ box.innerHTML=""; return; }
+  const said=saidMap();
+  if (!results.length){ box.innerHTML=`<div class="res none">Ingen träff i facit. Shift+Enter godkänner ändå.</div>`; return; }
+  box.innerHTML = results.map((it,i)=>{
+    const s=said.get(it.key);
+    const b = s ? `<span class="badge p${s.p}">Sagt · ${esc(pname(s.p))} nr ${s.n}</span>` : `<span class="badge free">Ej sagt</span>`;
+    return `<button class="res${i===sel?" sel":""}" role="option" aria-selected="${i===sel}" data-i="${i}"><span class="nm">${esc(it.name)}${it.alts.length>1?` <span class="ex">(${esc(it.alts.slice(1).join(", "))})</span>`:""}</span><span class="ex">${esc(it.extra)}</span>${b}</button>`;
+  }).join("");
+}
+/* Efternamn = sista ordet plus partiklar med stor bokstav framför (De Niro, Le Clézio, Van Gogh). Små partiklar (von, de, du) räknas inte. */
+const PARTICLE = /^(De|Di|Da|Du|Del|Della|Des|Dos|La|Le|Van|Von|Ter|Ten|Mac|Mc|St\.?)$/;
+function surnameCount(w){ let n=1; while (n<w.length && PARTICLE.test(w[w.length-1-n])) n++; return n; }
+function lastWord(name){ const w=name.trim().split(/\s+/); return w.slice(-surnameCount(w)).join(" "); }
+function groupLetter(k){
+  const c=(k.trim()[0]||"#").toUpperCase();
+  if ("ÅÄÖ".includes(c)) return c;
+  const b=c.normalize("NFD").replace(/[̀-ͯ]/g,"").replace("Ł","L").replace("Ø","Ö").replace("Æ","Ä");
+  return /\p{L}/u.test(b)?b:"#";
+}
+function renderGrid(){
+  const said=saidMap(), hits=new Set(results.map(r=>r.key)), selKey=results[sel]?.key;
+  let items=LIST.items.slice();
+  const col = new Intl.Collator("sv",{sensitivity:"base"});
+  let groups;
+  if (S.sort==="orig"){
+    groups=[["",items]];
+  } else {
+    const key = it => S.sort==="surname" ? sortKey(it) : it.name;
+    items.sort((a,b)=>col.compare(key(a),key(b)));
+    const m=new Map();
+    for (const it of items){ const L=groupLetter(key(it)); if(!m.has(L)) m.set(L,[]); m.get(L).push(it); }
+    groups=[...m.entries()];
+  }
+  const fmt = it => S.sort!=="surname" ? esc(it.name) : fmtName(it);
+  $("groups").innerHTML = groups.map(([L,arr])=>`<div class="grp"${S.sort==="orig"?' style="grid-column:1/-1"':""}>${L?`<div class="L">${esc(L)}</div>`:""}<div class="chips"${S.sort==="orig"?' style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:2px 14px"':""}>${
+    arr.map(it=>{ const s=said.get(it.key);
+      const cls=["chip"]; if(s) cls.push("said","p"+s.p); if(hits.has(it.key)) cls.push("hit"); if(it.key===selKey) cls.push("selhit");
+      return `<button class="${cls.join(" ")}" data-key="${esc(it.key)}" title="${esc(it.alts.join(" / "))}">${s?`<span class="num">${s.n}</span>`:""}<span class="t">${fmt(it)}</span><span class="y">${esc(it.extra)}</span></button>`;
+    }).join("")}</div></div>`).join("") || `<p style="color:var(--muted)">${LIST.items.length?"Alla svar är sagda.":"Facitlistan är tom. Klistra in en lista under Facitlista."}</p>`;
+  const selEl=document.querySelector(".chip.selhit"); if (selEl) selEl.scrollIntoView({block:"nearest"});
+}
+function renderLog(){
+  [0,1].forEach(p=>{
+    const rows=S.log.map((e,i)=>({e,i})).filter(x=>x.e.p===p).reverse();
+    $("log"+p).innerHTML = rows.length ? rows.map(({e,i})=>`<li><span class="no">${i+1}</span><span>${esc(e.name)}${e.custom?` <span class="cu">utanför facit</span>`:""}</span><button class="x" data-del="${i}" aria-label="Ta bort ${esc(e.name)}">×</button></li>`).join("") : `<li class="empty">Inga svar än</li>`;
+  });
+}
+function renderEnded(){
+  const box=$("resultBox");
+  if (!S.ended){ box.hidden=true; box.innerHTML=""; return; }
+  const l=S.ended.loser, w=1-l;
+  box.hidden=false;
+  box.innerHTML=`<div class="result"><h2>${esc(pname(w))} vinner</h2><div>${esc(pname(l))} ${S.ended.reason==="dup"?`upprepade ”${esc(S.ended.name)}”`:"kunde inte svara"}. ${S.log.length} svar totalt.</div><div class="row"><button class="btn primary" id="btnNew">Ny omgång</button><button class="btn" id="btnUndoEnd">Ångra domen</button></div></div>`;
+  $("btnNew").onclick=newRound; $("btnUndoEnd").onclick=()=>{ S.ended=null; save(); msg(""); renderAll(); $("q").focus(); };
+}
+function matchQuick(text, items){
+  const list=[], missing=[], seen=new Set();
+  for (const raw of String(text||"").split(/\r?\n/)){
+    const line=raw.trim(); const q=norm(line); if (!q) continue;
+    let it = items.find(x=>x.full.includes(q));
+    if (!it){
+      const qt=q.split(" "), qNS=q.replace(/ /g,"");
+      const ranked=items.map(x=>({x,s:score(x,q,qt,qNS)})).filter(r=>r.s>=82).sort((a,b)=>b.s-a.s);
+      if (ranked.length && (ranked.length===1 || ranked[0].s>ranked[1].s)) it=ranked[0].x;
+    }
+    if (!it){ missing.push(line); continue; }
+    if (seen.has(it.key)) continue;
+    seen.add(it.key); list.push(it);
+  }
+  return {list, missing};
+}
+function renderQuick(){
+  const said=saidMap();
+  $("quickBox").hidden = !QUICK.length;
+  const col=new Intl.Collator("sv",{sensitivity:"base"}), k=sortKey;
+  const fmtQ=fmtName;
+  $("quickList").innerHTML = QUICK.slice().sort((a,b)=>col.compare(k(a),k(b))).map(it=>{ const s=said.get(it.key);
+    const cls=["chip"]; if (s) cls.push("said","p"+s.p);
+    return `<button class="${cls.join(" ")}" data-key="${esc(it.key)}" title="${esc(it.alts.join(" / "))}">${s?`<span class="num">${s.n}</span>`:""}<span class="t">${fmtQ(it)}</span></button>`;
+  }).join("");
+}
+const isPerson = it => !it.keep && (!!it.sur || S.kind!=="other");   // egen efternamnskolumn = alltid person
+const ART = /^(?:[Tt]he|THE|[Dd]en|[Dd]et)\s+(?=\S)|^[Dd]e\s+(?=\p{Ll})/u;   // bestämd artikel först räknas inte i bokstavsordningen
+const surKey = it => it.sur ? it.sur.replace(/^(?:von|van|de|du|af|der|den|di|da|la|le)\s+/,"") : lastWord(it.name);
+const sortKey = it => isPerson(it) ? surKey(it)+" "+it.name : it.name.replace(ART,"")+" "+it.name;
+const fmtName = it => { if (!isPerson(it)) { const m=it.name.match(ART); return m ? `<span class="art">${esc(m[0].trim())}</span> ${esc(it.name.slice(m[0].length))}` : esc(it.name); } if (it.sur){ const first=it.name.slice(0,-it.sur.length).trim(); return `<b>${esc(it.sur)}</b>${first?" "+esc(first):""}`; } const w=it.name.trim().split(/\s+/), n=surnameCount(w), first=w.slice(0,-n).join(" "); return `<b>${esc(w.slice(-n).join(" "))}</b>${first?" "+esc(first):""}`; };
+function renderAll(){ document.querySelector('[data-sort="surname"]').textContent = S.kind==="other" ? "A–Ö" : "Efternamn"; renderQuick(); renderTop(); renderPlayers(); renderResults(); renderGrid(); renderLog(); renderEnded();
+  document.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.sort===S.sort));
+}
+
+function msg(html, cls){ const m=$("msg"); m.className="msg"+(cls?" "+cls:""); m.innerHTML=html||""; }
+
+/* ---------- actions ---------- */
+function search(){
+  const q=norm($("q").value); pending=null;
+  if (!q){ results=[]; sel=0; renderResults(); renderGrid(); return; }
+  const qt=q.split(" "), qNS=q.replace(/ /g,"");
+  const said=saidMap();
+  results = LIST.items.map(it=>({it,s:score(it,q,qt,qNS)})).filter(x=>x.s>0)
+    .sort((a,b)=>b.s-a.s || (said.has(a.it.key)-said.has(b.it.key)) || a.it.idx-b.it.idx)
+    .slice(0,8).map(x=>x.it);
+  sel=0; renderResults(); renderGrid();
+}
+function accept(it){
+  if (S.ended){ msg("Omgången är avgjord. Starta en ny omgång eller ångra domen.","info"); return; }
+  const said=saidMap().get(it.key);
+  if (said){ showDup(it.name, said); return; }
+  S.log.push({key:it.key, name:it.name, p:S.turn});
+  const who=S.turn; S.turn=1-S.turn; save();
+  msg(`✓ ${esc(it.name)}${it.extra?` <span style="opacity:.75">(${esc(it.extra)})</span>`:""} · ${esc(pname(who))} nr ${S.log.length}. Nu: ${esc(pname(S.turn))}.`,"ok");
+  clearQ(); renderAll();
+}
+function acceptCustom(){
+  const text=$("q").value.trim(); if (!norm(text)) return;
+  if (S.ended){ msg("Omgången är avgjord.","info"); return; }
+  const key="egen:"+norm(text);
+  const said=saidMap().get(key);
+  if (said){ showDup(text, said); return; }
+  S.log.push({key, name:text, p:S.turn, custom:true});
+  const who=S.turn; S.turn=1-S.turn; save();
+  msg(`✓ ${esc(text)} godkänt utanför facit · ${esc(pname(who))} nr ${S.log.length}. Nu: ${esc(pname(S.turn))}.`,"ok");
+  clearQ(); renderAll();
+}
+function showDup(name, said){
+  pending=null;
+  msg(`<strong>Redan sagt – försök igen</strong><span>${esc(name)} sades av ${esc(pname(said.p))} som nr ${said.n}. ${esc(pname(S.turn))} har fortfarande tur.</span>`,"dup");
+  clearQ(); renderResults(); renderGrid(); $("q").focus();
+}
+function endRound(reason, name){
+  if (S.ended) return;
+  S.ended={loser:S.turn, reason, name}; save(); pending=null; msg(""); clearQ(); renderAll();
+}
+function undo(){
+  if (S.ended){ S.ended=null; save(); msg("Domen ångrad.","info"); renderAll(); return; }
+  const e=S.log.pop(); if (!e) return;
+  S.turn=e.p; save(); msg(`Ångrade ${esc(e.name)}. ${esc(pname(S.turn))} har tur igen.`,"info"); renderAll(); $("q").focus();
+}
+function newRound(){
+  S.log=[]; S.ended=null; S.start=1-S.start; S.turn=S.start; save(); msg(`Ny omgång. ${esc(pname(S.turn))} börjar.`,"info"); clearQ(); renderAll(); $("q").focus();
+}
+function clearQ(){ $("q").value=""; results=[]; sel=0; $("qx").hidden=true; }
+
+/* ---------- events ---------- */
+$("q").addEventListener("input", search);
+$("q").addEventListener("input", ()=>{ $("qx").hidden=!$("q").value; });
+$("qx").onclick=()=>{ clearQ(); renderResults(); renderGrid(); $("q").focus(); };
+$("q").addEventListener("keydown", e=>{
+  if (e.key==="ArrowDown"){ if(results.length){ sel=(sel+1)%results.length; renderResults(); renderGrid(); } e.preventDefault(); }
+  else if (e.key==="ArrowUp"){ if(results.length){ sel=(sel-1+results.length)%results.length; renderResults(); renderGrid(); } e.preventDefault(); }
+  else if (e.key==="Enter"){ e.preventDefault(); if (pending) return; if (e.shiftKey) acceptCustom(); else if (results[sel]) accept(results[sel]); else if (norm($("q").value)) msg("Ingen träff i facit. Shift+Enter godkänner ändå.","info"); }
+  else if (e.key==="Escape"){ pending=null; msg(""); clearQ(); renderResults(); renderGrid(); }
+  else if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="z" && !$("q").value){ e.preventDefault(); undo(); }
+});
+$("results").addEventListener("click", e=>{ const b=e.target.closest(".res[data-i]"); if (b){ accept(results[+b.dataset.i]); $("q").focus(); } });
+$("groups").addEventListener("click", e=>{ const b=e.target.closest(".chip"); if (!b) return; const it=LIST.items.find(x=>x.key===b.dataset.key); if (it) accept(it); });
+$("players").addEventListener("click", e=>{ const b=e.target.closest("[data-del]"); if (!b) return; const i=+b.dataset.del, latest = i===S.log.length-1; const [r]=S.log.splice(i,1); if (latest) S.turn=r.p; S.ended=null; save(); msg(latest ? `${esc(r.name)} borttaget. ${esc(pname(r.p))} är aktiv och svarar igen.` : `${esc(r.name)} borttaget. ${esc(pname(S.turn))} är fortfarande aktiv.`,"info"); renderAll(); $("q").focus(); });
+let resetTimer=null;
+$("btnReset").onclick=()=>{
+  const b=$("btnReset");
+  if (!b.classList.contains("armed")){ b.classList.add("armed"); b.textContent="Rensa alla svar? Klicka igen"; clearTimeout(resetTimer); resetTimer=setTimeout(()=>{ b.classList.remove("armed"); b.textContent="Ny omgång"; },3000); return; }
+  clearTimeout(resetTimer); b.classList.remove("armed"); b.textContent="Ny omgång"; newRound();
+};
+function askSwap(){
+  if (S.ended) return;
+  const to=1-S.turn;
+  msg(`<strong>Vill du byta spelare manuellt?</strong><span>${esc(pname(S.turn))} är aktiv nu. Efter bytet är ${esc(pname(to))} aktiv.</span><div class="row"><button class="btn primary" id="swapYes">Ja, byt till ${esc(pname(to))}</button><button class="btn" id="swapNo">Avbryt</button></div>`,"ask");
+  $("swapYes").onclick=()=>{ S.turn=to; save(); msg(`${esc(pname(to))} är nu aktiv.`,"info"); renderAll(); $("q").focus(); };
+  $("swapNo").onclick=()=>{ msg(""); $("q").focus(); };
+  $("swapYes").focus();
+}
+$("btnSwap").onclick=askSwap;
+document.querySelectorAll(".pl").forEach(el=>el.addEventListener("click", e=>{ if (e.target.tagName==="INPUT" || S.ended) return; if (+el.dataset.p!==S.turn) askSwap(); }));
+[0,1].forEach(p=>$("p"+p).addEventListener("input", e=>{ S.players[p]=e.target.value; save(); renderTop(); $("lg"+p).textContent=pname(p); renderLog(); }));
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{ S.sort=b.dataset.sort; save(); renderAll(); });
+document.addEventListener("keydown", e=>{ if (e.key==="Escape" && pending){ pending=null; msg(""); $("q").focus(); } });
+
+/* list editor */
+function showTab(t){
+  $("tab-game").setAttribute("aria-selected", t==="game"); $("tab-list").setAttribute("aria-selected", t==="list");
+  $("view-game").hidden = t!=="game"; $("view-list").hidden = t!=="list";
+  if (t==="list"){ $("title").value=S.title; $("src").value=S.src; $("split").checked=S.split; $("quickSrc").value=S.quick||""; editorCols=S.cols||null; $(S.kind==="other"?"kindOther":"kindPerson").checked=true; preview(); }
+  else $("q").focus();
+}
+let editorCols = null;   // null = sidan gissar
+function renderColPick(an){
+  const box=$("colPick");
+  if (!an || an.cols.length<2){ box.hidden=true; box.innerHTML=""; return; }
+  const chosen = editorCols || an.guess || [];
+  box.hidden=false;
+  box.innerHTML = `<p>Texten har kolumner. Kryssa i de kolumner som tillsammans är namnet:</p>` +
+    an.cols.map(c=>`<label class="chk"><input type="checkbox" data-col="${c.i}"${chosen.includes(c.i)?" checked":""}> Kolumn ${c.i+1} <span class="smp">${esc(c.samples.join(", "))} …</span></label>`).join("") +
+    `<span class="smp">Övriga kolumner visas som extrainfo i facit.</span>`;
+}
+function preview(){
+  const an = analyzeCols($("src").value);
+  renderColPick(an);
+  const r=parseList($("src").value, $("split").checked, editorCols);
+  const mq=matchQuick($("quickSrc").value, r.items);
+  $("parsedInfo").textContent = `${r.items.length} svar hittade · ${mq.list.length} snabbnamn`;
+  const parts=[];
+  if (mq.missing.length) parts.push(`<details open><summary>${mq.missing.length} snabbnamn hittades inte i facit eller passar flera namn (skriv hela namnet)</summary>${mq.missing.map(esc).join("<br>")}</details>`);
+  if (r.skipped.length) parts.push(`<details><summary>${r.skipped.length} rader hoppas över</summary>${r.skipped.map(esc).join("<br>")}</details>`);
+  if (r.dups.length) parts.push(`<details><summary>${r.dups.length} dubbletter tas bort</summary>${r.dups.map(esc).join("<br>")}</details>`);
+  $("parsedDetail").innerHTML=parts.join("");
+}
+$("quickList").addEventListener("click", e=>{ const b=e.target.closest(".chip"); if (!b) return; const it=LIST.items.find(x=>x.key===b.dataset.key); if (it){ accept(it); $("q").focus(); } });
+$("tab-game").onclick=()=>showTab("game");
+$("tab-list").onclick=()=>showTab("list");
+$("src").addEventListener("input", ()=>{ editorCols=null; preview(); });
+$("colPick").addEventListener("change", e=>{ if (!e.target.matches("[data-col]")) return; editorCols=[...$("colPick").querySelectorAll("[data-col]:checked")].map(x=>+x.dataset.col); preview(); });
+
+/* ---------- filer: dra och släpp eller välj ---------- */
+const LIBS = {
+  mammoth: ["https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"],
+  pdf: ["https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js", "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"]
+};
+const loaded = {};
+function loadScript(src){
+  if (loaded[src]) return loaded[src];
+  return loaded[src] = new Promise((res, rej)=>{ const el=document.createElement("script"); el.src=src; el.onload=res; el.onerror=()=>{ delete loaded[src]; rej(new Error("Kunde inte ladda läsaren för filtypen. Kontrollera internetanslutningen.")); }; document.head.appendChild(el); });
+}
+async function loadLib(name){ for (const u of LIBS[name]) await loadScript(u); }
+
+/* Läser filen och gör om den till ren text: en post per rad, rubriker och löptext bortsorterade */
+const clean = t => String(t).replace(/ /g," ").replace(/[ \f\v]+/g," ").trim();
+function genericFilter(lines, removed){
+  const out=[];
+  for (const raw of lines){
+    const t = raw.split("\t").map(clean).filter(Boolean).join("\t");
+    if (!t) continue;
+    if (!/\p{L}/u.test(t)) continue;                                  // sidnummer, bara siffror
+    if (/^(sida|sid|page|s\.)\s*\d+(\s*(av|of|\/)\s*\d+)?$/i.test(t)) continue;
+    if (/[:：]$/.test(t)) { removed.push(t); continue; }               // rubrik som slutar med kolon
+    if (t.replace(/\t/g," ").split(" ").length > 8) { removed.push(t); continue; } // löptext
+    out.push(t);
+  }
+  return out;
+}
+async function docxToLines(buf, removed){
+  await loadLib("mammoth");
+  const r = await window.mammoth.convertToHtml({arrayBuffer: buf}, {styleMap: [
+    "p[style-name='Title'] => h1:fresh", "p[style-name='Subtitle'] => h2:fresh",
+    "p[style-name='Rubrik'] => h1:fresh", "p[style-name='Underrubrik'] => h2:fresh"
+  ]});
+  const doc = new DOMParser().parseFromString(r.value, "text/html");
+  doc.querySelectorAll("br").forEach(br=>br.replaceWith("\n"));
+  const items=[];   // {text, bold}
+  const textOf = el => el.textContent;
+  const boldOnly = el => { const all=clean(textOf(el)); if (!all) return false; let b=""; el.querySelectorAll("strong,b").forEach(s=>{ if (!s.parentElement.closest("strong,b")) b+=s.textContent; }); return clean(b)===all; };
+  const walk = parent => {
+    for (const el of parent.children){
+      const tag = el.tagName.toLowerCase();
+      if (/^h[1-6]$/.test(tag)) { const t=clean(textOf(el)); if (t) removed.push(t); continue; }
+      if (tag==="table"){
+        for (const tr of el.querySelectorAll("tr")){
+          const cells=[...tr.children].map(c=>clean(textOf(c).replace(/\n/g," ")));
+          if (!cells.some(Boolean)) continue;
+          const head = tr.querySelector("th") || [...tr.children].every(c=>!clean(textOf(c)) || boldOnly(c));
+          const line = cells.filter(Boolean).join("\t");
+          if (head && tr===el.querySelector("tr")) { removed.push(line.replace(/\t/g," · ")); continue; }
+          items.push({text: line, bold:false});
+        }
+        continue;
+      }
+      if (tag==="ul" || tag==="ol"){
+        for (const li of el.querySelectorAll("li")){
+          const c=li.cloneNode(true); c.querySelectorAll("ul,ol").forEach(x=>x.remove());
+          for (const part of textOf(c).split("\n")) items.push({text: part, bold:false});
+        }
+        continue;
+      }
+      if (tag==="p"){
+        const b = boldOnly(el);
+        for (const part of textOf(el).split("\n")) items.push({text: part, bold: b});
+        continue;
+      }
+      walk(el);
+    }
+  };
+  walk(doc.body);
+  const nonEmpty = items.filter(x=>clean(x.text));
+  const boldCount = nonEmpty.filter(x=>x.bold).length;
+  const dropBold = boldCount>0 && boldCount < nonEmpty.length*0.3;    // fetstil som undantag = rubriker
+  const lines=[];
+  for (const x of nonEmpty){ if (dropBold && x.bold) removed.push(clean(x.text)); else lines.push(x.text); }
+  return lines;
+}
+async function pdfToLines(buf, removed){
+  await loadLib("pdf");
+  const lib = window.pdfjsLib;
+  lib.GlobalWorkerOptions.workerSrc = LIBS.pdf[0];
+  const doc = await lib.getDocument({data: new Uint8Array(buf)}).promise;
+  const rows=[];
+  for (let i=1;i<=doc.numPages;i++){
+    const tc = await (await doc.getPage(i)).getTextContent();
+    let cur=null;
+    for (const it of tc.items){
+      if (!("str" in it)) continue;
+      const x=it.transform[4], y=Math.round(it.transform[5]), h=Math.abs(it.transform[3])||it.height||0;
+      if (it.str){
+        if (!cur || Math.abs(y-cur.y)>2){ cur={y, text:"", h:0, endX:null}; rows.push(cur); }
+        else if (cur.endX!==null){
+          const gap = x-cur.endX, em=Math.max(h,4);
+          if (gap > em*1.5) cur.text += "\t";
+          else if (gap > em*0.15 && !/\s$/.test(cur.text) && !/^\s/.test(it.str)) cur.text += " ";
+        }
+        cur.text += it.str; cur.h=Math.max(cur.h,h); cur.endX = x + (it.width||0);
+      }
+      if (it.hasEOL) cur=null;
+    }
+  }
+  const filled = rows.filter(r=>clean(r.text));
+  if (!filled.length) throw new Error("Pdf:en innehåller ingen läsbar text. Den är troligen skannad som bild.");
+  const hs = filled.map(r=>r.h).sort((a,b)=>a-b), median = hs[Math.floor(hs.length/2)];
+  const lines=[];
+  for (const r of filled){ if (median && r.h > median*1.25) removed.push(clean(r.text.replace(/\t/g," "))); else lines.push(r.text); }
+  return lines;
+}
+async function fileToText(file){
+  const name=file.name.toLowerCase(), removed=[];
+  let lines;
+  if (name.endsWith(".doc")) throw new Error("Gamla Word-filer (.doc) går inte att läsa. Spara om filen som .docx i Word och försök igen.");
+  if (name.endsWith(".docx")) lines = await docxToLines(await file.arrayBuffer(), removed);
+  else if (name.endsWith(".pdf") || file.type==="application/pdf") lines = await pdfToLines(await file.arrayBuffer(), removed);
+  else if (name.endsWith(".txt") || name.endsWith(".csv") || file.type.startsWith("text/")){
+    const buf = await file.arrayBuffer();
+    let t = new TextDecoder("utf-8").decode(buf);
+    if (t.includes("\uFFFD")) t = new TextDecoder("windows-1252").decode(buf);
+    lines = t.split(/\r\n?|\n/);
+  }
+  else throw new Error("Filtypen stöds inte. Använd Word (.docx), .txt eller .pdf.");
+  lines = genericFilter(lines, removed);
+  return {text: lines.join("\n"), removed};
+}
+async function takeFile(file){
+  if (!file) return;
+  const info=$("fileInfo");
+  info.className="fileinfo"; info.textContent=`Läser ${file.name} …`;
+  try{
+    const {text, removed} = await fileToText(file);
+    $("src").value = text; editorCols=null;
+    const t=$("title").value.trim();
+    if (!t || t===SAMPLE_TITLE) $("title").value = file.name.replace(/\.[^.]+$/,"");
+    preview();
+    const n = parseList(text, $("split").checked).items.length;
+    info.innerHTML = `${esc(file.name)} inläst: ${n} svar, ett per rad. Kontrollera listan och tryck Läs in listan.` +
+      (removed.length ? `<details><summary>${removed.length} ${removed.length===1?"rad":"rader"} togs bort som rubrik eller löptext</summary>${removed.map(esc).join("<br>")}</details>` : "");
+  }catch(err){
+    info.className="fileinfo err"; info.textContent = err.message || "Filen gick inte att läsa.";
+  }
+}
+const dw=$("dropwrap");
+let dragDepth=0;
+dw.addEventListener("dragenter", e=>{ e.preventDefault(); dragDepth++; dw.classList.add("drag"); });
+dw.addEventListener("dragover", e=>{ e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect="copy"; });
+dw.addEventListener("dragleave", ()=>{ dragDepth=Math.max(0,dragDepth-1); if (!dragDepth) dw.classList.remove("drag"); });
+dw.addEventListener("drop", e=>{ e.preventDefault(); dragDepth=0; dw.classList.remove("drag"); const f=e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) takeFile(f); });
+window.addEventListener("dragover", e=>e.preventDefault());
+window.addEventListener("drop", e=>{ if (!dw.contains(e.target)) e.preventDefault(); });
+$("file").addEventListener("change", e=>{ takeFile(e.target.files[0]); e.target.value=""; });
+$("quickSrc").addEventListener("input", preview);
+["kindPerson","kindOther"].forEach(id=>$(id).addEventListener("change", ()=>{ S.kind=$("kindOther").checked?"other":"person"; save(); renderAll(); }));
+$("split").addEventListener("change", preview);
+function applyEditor(){
+  const src=$("src").value;
+  if (src!==S.src) S.sample=false;
+  S.title=$("title").value.trim(); S.src=src; S.split=$("split").checked;
+  S.quick=$("quickSrc").value; S.kind=$("kindOther").checked?"other":"person";
+  S.cols=editorCols; LIST=parseList(S.src,S.split,S.cols); QUICK=matchQuick(S.quick, LIST.items).list; S.log=[]; S.ended=null; S.turn=S.start; save();
+  clearQ(); msg(`Listan inläst: ${LIST.items.length} svar. Ny omgång, ${esc(pname(S.turn))} börjar.`,"info");
+  renderAll();
+}
+$("btnApply").onclick=()=>{ applyEditor(); showTab("game"); };
+/* ---------- sparade pingpongar (i webbläsaren, med säkerhetskopia som fil) ---------- */
+const PPKEY = "pingpong-sparade-v1";
+let ppDocs=[], canSave=true, ppMsg=null, storeOK=true;
+const fmtDate = t => { try { return new Date(t).toLocaleString("sv-SE",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}); } catch(e){ return ""; } };
+function ppLoadAll(){
+  try{ const v=JSON.parse(localStorage.getItem(PPKEY)||"[]"); ppDocs = Array.isArray(v) ? v.filter(d=>d && d.id) : []; storeOK=true; }
+  catch(e){ ppDocs=[]; storeOK=false; }
+}
+function ppSaveAll(){
+  try{ localStorage.setItem(PPKEY, JSON.stringify(ppDocs)); return true; }
+  catch(e){ return false; }
+}
+const newId = () => "pp" + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+function ppStatus(text, cls){ ppMsg = text ? {text, cls} : null; renderPP(); }
+function currentPP(){ return S.ppId ? ppDocs.find(d=>d.id===S.ppId) : null; }
+function renderPP(){
+  const sel=$("ppSelect"), st=$("ppStatus");
+  const col=new Intl.Collator("sv",{sensitivity:"base"});
+  const docs=[...ppDocs].sort((a,b)=>col.compare(String(a.title||""),String(b.title||"")));
+  const cur=currentPP();
+  sel.hidden=false; $("listname").hidden=true;
+  sel.innerHTML = (cur ? "" : `<option value="" selected>${esc(S.title||"Namnlös")} (ej sparad)</option>`) +
+    docs.map(d=>`<option value="${esc(d.id)}"${cur&&cur.id===d.id?" selected":""}>${esc(d.title||"Namnlös")}</option>`).join("") +
+    `<option value="__new">+ Ny pingpong</option>`;
+  $("btnPPSave").textContent = cur ? "Spara ändringar" : "Spara pingpong";
+  $("btnPPSaveNew").hidden = !cur; $("btnPPDelete").hidden = !cur;
+  $("btnExport").disabled = !docs.length;
+  $("ppList").innerHTML = docs.length ? docs.map(d=>`<li class="${cur&&cur.id===d.id?"cur":""}"><span class="pt">${esc(d.title||"Namnlös")}</span><span class="pm">${Number(d.count)||0} svar · ${esc(fmtDate(d.updatedAt))}</span><button class="btn" type="button" data-open="${esc(d.id)}">Öppna</button></li>`).join("")
+    : `<li class="empty">Inga sparade pingpongar än. Fyll i listan nedan och tryck Spara pingpong.</li>`;
+  if (ppMsg){ st.className="ppstatus "+(ppMsg.cls||""); st.textContent=ppMsg.text; }
+  else {
+    st.className="ppstatus";
+    st.textContent = !storeOK ? "Webbläsaren tillåter inte att sidan sparar. Använd säkerhetskopian som fil."
+      : cur ? `Öppnad: ${cur.title}. Senast sparad ${fmtDate(cur.updatedAt)}.` : "Den här listan är inte sparad.";
+  }
+}
+function confirmThen(text, yesLabel, fn){
+  if (!S.log.length || S.ended){ fn(); return; }
+  msg(`<strong>${esc(text)}</strong><span>Den pågående omgången nollställs.</span><div class="row"><button class="btn primary" id="cfYes">${esc(yesLabel)}</button><button class="btn" id="cfNo">Avbryt</button></div>`,"ask");
+  showTab("game");
+  $("cfYes").onclick=()=>{ msg(""); fn(); };
+  $("cfNo").onclick=()=>{ msg(""); renderPP(); $("q").focus(); };
+}
+function loadPP(d){
+  S.title=String(d.title||""); S.src=String(d.src||""); S.quick=String(d.quick||""); S.kind=d.kind==="other"?"other":"person";
+  S.split=!!d.split; S.cols=Array.isArray(d.cols)&&d.cols.length?d.cols.map(Number):null; S.ppId=d.id; S.sample=false;
+  LIST=parseList(S.src,S.split,S.cols); QUICK=matchQuick(S.quick, LIST.items).list;
+  S.log=[]; S.ended=null; S.turn=S.start; save(); clearQ(); ppMsg=null;
+  msg(`${esc(S.title)} öppnad: ${LIST.items.length} svar. ${esc(pname(S.turn))} börjar.`,"info");
+  renderAll(); renderPP(); showTab("game");
+}
+function newPP(){
+  S.ppId=null; S.title=""; S.src=""; S.quick=""; S.kind="person"; S.split=false; S.cols=null; S.sample=false;
+  LIST=parseList("",false,null); QUICK=[]; S.log=[]; S.ended=null; S.turn=S.start; save(); clearQ(); msg(""); ppMsg=null;
+  renderAll(); renderPP(); showTab("list"); $("title").focus();
+}
+function openPP(id){ const d=ppDocs.find(x=>x.id===id); if (!d) return; confirmThen(`Öppna ”${d.title||"Namnlös"}”?`, "Ja, öppna", ()=>loadPP(d)); }
+$("ppSelect").addEventListener("change", e=>{
+  const v=e.target.value;
+  if (v==="__new") confirmThen("Börja på en ny pingpong?", "Ja, ny pingpong", newPP);
+  else if (v) openPP(v);
+  renderPP();
+});
+$("ppList").addEventListener("click", e=>{ const b=e.target.closest("[data-open]"); if (b) openPP(b.dataset.open); });
+function savePP(asNew){
+  if (!$("title").value.trim()){ ppStatus("Skriv ett namn på momentet först.","err"); $("title").focus(); return; }
+  applyEditor();
+  ppLoadAll();
+  const data={ title:S.title, src:S.src, quick:S.quick||"", kind:S.kind||"person", split:!!S.split, cols:S.cols||null, count:LIST.items.length, updatedAt:Date.now() };
+  const i = (!asNew && S.ppId) ? ppDocs.findIndex(d=>d.id===S.ppId) : -1;
+  if (i>=0) ppDocs[i] = Object.assign({id:S.ppId}, data);
+  else { const id=newId(); ppDocs.push(Object.assign({id}, data)); S.ppId=id; }
+  if (!ppSaveAll()){ ppStatus("Det gick inte att spara i webbläsaren. Spara en säkerhetskopia som fil i stället.","err"); return; }
+  save(); ppStatus(`Sparad: ${S.title} (${data.count} svar).`,"ok");
+}
+$("btnPPSave").onclick=()=>savePP(false);
+$("btnPPSaveNew").onclick=()=>savePP(true);
+let delTimer=null;
+$("btnPPDelete").onclick=()=>{
+  const b=$("btnPPDelete"), cur=currentPP(); if (!cur) return;
+  if (!b.classList.contains("armed")){ b.classList.add("armed"); b.textContent=`Radera ”${cur.title}”? Klicka igen`; clearTimeout(delTimer); delTimer=setTimeout(()=>{ b.classList.remove("armed"); b.textContent="Radera"; },4000); return; }
+  clearTimeout(delTimer); b.classList.remove("armed"); b.textContent="Radera";
+  ppLoadAll(); ppDocs = ppDocs.filter(d=>d.id!==cur.id); ppSaveAll();
+  S.ppId=null; save(); ppStatus(`${cur.title} är raderad. Listan finns kvar i rutan tills du byter.`,"ok");
+};
+/* säkerhetskopia som fil */
+$("btnExport").onclick=()=>{
+  ppLoadAll();
+  const blob=new Blob([JSON.stringify({app:"pingpong-domare", version:1, saved:new Date().toISOString(), pingpongs:ppDocs}, null, 1)], {type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=`pingpong-sakerhetskopia-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+  ppStatus(`Säkerhetskopia med ${ppDocs.length} pingpongar sparad i Hämtade filer.`,"ok");
+};
+$("importFile").addEventListener("change", async e=>{
+  const f=e.target.files[0]; e.target.value=""; if (!f) return;
+  try{
+    const data=JSON.parse(await f.text());
+    const list=Array.isArray(data) ? data : data && Array.isArray(data.pingpongs) ? data.pingpongs : null;
+    if (!list) throw new Error("fel format");
+    ppLoadAll();
+    let added=0, updated=0;
+    for (const d of list){
+      if (!d || typeof d.src!=="string") continue;
+      const item={ id:String(d.id||newId()), title:String(d.title||"Namnlös"), src:d.src, quick:String(d.quick||""), kind:d.kind==="other"?"other":"person", split:!!d.split, cols:Array.isArray(d.cols)?d.cols:null, count:Number(d.count)||0, updatedAt:Number(d.updatedAt)||Date.now() };
+      const i=ppDocs.findIndex(x=>x.id===item.id);
+      if (i<0){ ppDocs.push(item); added++; }
+      else if ((ppDocs[i].updatedAt||0) < item.updatedAt){ ppDocs[i]=item; updated++; }
+    }
+    if (!ppSaveAll()) throw new Error("kunde inte spara");
+    ppStatus(`Säkerhetskopian inläst: ${added} nya${updated?`, ${updated} uppdaterade`:""}.`,"ok");
+  }catch(err){ ppStatus("Filen gick inte att läsa som säkerhetskopia av pingpongar.","err"); }
+});
+window.addEventListener("storage", e=>{ if (e.key===PPKEY){ ppLoadAll(); renderPP(); } });
+ppLoadAll(); renderPP();
+$("btnSample").onclick=()=>{ editorCols=null; $("title").value=SAMPLE_TITLE; $("src").value=SAMPLE; $("split").checked=false; $("quickSrc").value=SAMPLE_QUICK; S.sample=true; preview(); };
+
+renderAll();
+</script>
+
+</body>
+</html>
